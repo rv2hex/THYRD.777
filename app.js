@@ -16,7 +16,7 @@ const DEMO = {
   oncePerSession: true,
 };
 
-/* Phones get taps, not hover/drag tricks — swipes must scroll the page. */
+/* Phones turn a coat with a sideways swipe; vertical swipes still scroll. */
 const COARSE = window.matchMedia("(hover:none), (pointer:coarse)");
 
 const PRODUCTS = [
@@ -130,7 +130,7 @@ function buildRack(products, mount) {
     btn.style.setProperty("--hook", p.hooks.side);
     btn.style.marginInlineStart = (i ? GAPS[i % GAPS.length] : 0) + "px";
     btn.setAttribute("aria-label", COARSE.matches
-      ? `${p.name} — ${money(p.price)}. Tap for details.`
+      ? `${p.name} — ${money(p.price)}. Swipe sideways to turn, tap for details.`
       : `${p.name} — ${money(p.price)}. Drag to turn, click for details.`);
 
     const swing = document.createElement("span");   // this is what sways in the wind
@@ -206,15 +206,19 @@ const toFront = (state) => spin(state, nearest(state, 90));
 const toSide  = (state) => spin(state, nearest(state, 0));
 const snap    = (state, ms = 420) => spin(state, Math.round(state.angle / STEP) * STEP, ms);
 
-/* Settle on the nearest face. A short flick advances exactly one face —
-   it can never coast past the side the drag was aiming at. */
+/* Settle on the nearest face. A short flick — or a deliberate slow drag —
+   advances exactly one face; it can never coast past the side the drag was
+   aiming at. */
 function settle(state, v = 0, moved = 0, startAngle = state.angle) {
   const base = Math.round(state.angle / STEP) * STEP;
   const startBase = Math.round(startAngle / STEP) * STEP;
-  const target = moved < 90 && Math.abs(v) > 0.08 && base === startBase
-    ? base + Math.sign(v) * STEP
+  const dir = Math.sign(v || (state.angle - startAngle));
+  const flicked = Math.abs(v) > 0.08 || moved > 32;
+  const target = moved < 90 && flicked && base === startBase && dir
+    ? base + dir * STEP
     : base;
   spin(state, nearest(state, target), 380);
+  return target;
 }
 
 /* ---------------- wind: every cloth sways on its own ---------------- */
@@ -260,38 +264,108 @@ setInterval(() => {
 }, 4600);
 
 /* ---------------- interaction ---------------- */
-function wire(pc) {
-  const { btn } = pc;
+const railItems = document.getElementById("railItems");
+let rackFocus = null;                // the piece currently held out (mouse)
+let touchFocus = null;               // the piece turned out on a phone
 
-  /* touch: tap opens; no drag-turn, no lift, no tag */
-  if (COARSE.matches) {
-    btn.addEventListener("click", () => openPview(pc.p.id));
+/* The reference rail: the held piece turns to the front and the rest slide
+   along the pipe to make room — the neighbours feel the hanger move. */
+function rackSpread(focus, base = 26, step = 10) {
+  const at = pieces.indexOf(focus);
+  pieces.forEach((pc, i) => {
+    if (pc === focus) { pc.btn.style.setProperty("--spread", "0px"); return; }
+    const d = i - at;
+    const push = base + Math.min(Math.abs(d) - 1, 2) * step;   // 26 / 36 / 46px
+    pc.btn.style.setProperty("--spread", (Math.sign(d) * push).toFixed(1) + "px");
+  });
+}
+function rackClearSpread() {
+  pieces.forEach((pc) => pc.btn.style.setProperty("--spread", "0px"));
+}
+function rackFocusOn(pc, turn = true) {
+  if (rackFocus && rackFocus !== pc) {
+    rackFocus.btn.classList.remove("out");
+    toSide(rackFocus);
+  }
+  rackFocus = pc;
+  railItems.classList.add("focusing");
+  pc.btn.classList.add("out");
+  rackSpread(pc);
+  if (turn) toFront(pc);
+  disturb(pc, 1.7);                  // it pushes air → the others sway
+}
+function rackFocusOff(pc) {
+  if (rackFocus !== pc || pc.pinned || pc.dragging) return;
+  rackFocus = null;
+  pc.btn.classList.remove("out");
+  toSide(pc);
+  disturb(pc, -1.1);
+  if (touchFocus) {
+    rackSpread(touchFocus, 32, 12);   // a turned phone piece keeps its room
+  } else {
+    railItems.classList.remove("focusing");
+    rackClearSpread();
+  }
+}
+function rackClearFocus(turnToSide = false) {
+  rackFocus = null;
+  touchFocus = null;
+  railItems.classList.remove("focusing");
+  pieces.forEach((pc) => {
+    pc.btn.classList.remove("out");
+    pc.btn.classList.remove("is-turned");
+    pc.btn.style.setProperty("--spread", "0px");
+    if (turnToSide && !pc.dragging) toSide(pc);
+  });
+}
+
+/* on a phone the turned piece opens its neighbours up; no lift, no tag,
+   just the same hanger reaction the mouse gets on desktop */
+function rackTouchFocus(pc, angle) {
+  const face = ((Math.round(angle / STEP) % 4) + 4) % 4;
+  if (face === 0) {
+    if (touchFocus !== pc) return;
+    touchFocus = null;
+    pc.btn.classList.remove("is-turned");
+    railItems.classList.remove("focusing");
+    rackClearSpread();
     return;
   }
+  if (touchFocus && touchFocus !== pc) {
+    touchFocus.btn.classList.remove("is-turned");
+    toSide(touchFocus);
+  }
+  touchFocus = pc;
+  pc.btn.classList.add("is-turned");
+  railItems.classList.add("focusing");
+  rackSpread(pc, 32, 12);
+  rackCenterPiece(pc);               // slide the rack so the wide face fits
+}
 
-  let startX = 0, startAngle = 0, moved = 0, lastX = 0, lastT = 0, vAng = 0;
+function rackCenterPiece(pc) {
+  if (!PHONE_RACK.matches || !rackRail) return;
+  const cluster = rackCluster.getBoundingClientRect();
+  const b = pc.btn.getBoundingClientRect();
+  const inCluster = (b.left + b.width / 2) - cluster.left;
+  const pieceCenter = rackCluster.offsetLeft + inCluster;
+  rackSetOffset(rackRail.clientWidth / 2 - pieceCenter, true);
+}
 
-  const pullOut = () => {
-    if (btn.classList.contains("out")) return;
-    btn.classList.add("out");
-    toFront(pc);
-    disturb(pc, 1.7);                 // it pushes air → the others sway
-  };
-  const putBack = () => {
-    if (pc.pinned || pc.dragging) return;
-    if (!btn.classList.contains("out")) return;
-    btn.classList.remove("out");
-    toSide(pc);
-    disturb(pc, -1.1);
-  };
+function wire(pc) {
+  const { btn } = pc;
+  let startX = 0, startY = 0, startAngle = 0, moved = 0, lastX = 0, lastT = 0, vAng = 0;
+  let axis = null;                   // null → undecided; "x" turns; "y" scrolls
+  let touch = false;
+
+  const pullOut = () => rackFocusOn(pc);
+  const putBack = () => rackFocusOff(pc);
 
   btn.addEventListener("pointerenter", (e) => {
-    if (e.pointerType === "touch" || pc.dragging) return;
-    btn.closest(".rail-items").classList.add("focusing");
+    if (e.pointerType === "touch" || COARSE.matches || pc.dragging) return;
     pullOut();
   });
-  btn.addEventListener("pointerleave", () => {
-    btn.closest(".rail-items").classList.remove("focusing");
+  btn.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "touch" || COARSE.matches) return;
     // Ignore the synthetic leave fired right after a drag: the pointer was
     // captured, so leaving the element then is not a real "moved away".
     if (pc.justDragged) { pc.justDragged = false; return; }
@@ -299,22 +373,46 @@ function wire(pc) {
   });
 
   btn.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    touch = e.pointerType !== "mouse";
+    axis = null;
     pc.dragging = true; moved = 0; vAng = 0;
     startX = lastX = e.clientX;
+    startY = e.clientY;
     startAngle = pc.angle;
     lastT = performance.now();
     cancelAnimationFrame(pc.anim);
-    btn.setPointerCapture(e.pointerId);
-    btn.classList.add("out");
+    if (!touch) {
+      try { btn.setPointerCapture(e.pointerId); } catch {}
+      pullOut();
+    }
+    /* touch gets implicit pointer capture, and no lift/tag — just the turn */
   });
 
   btn.addEventListener("pointermove", (e) => {
     if (!pc.dragging) return;
+    const dxTotal = e.clientX - startX;
+    const dyTotal = e.clientY - startY;
+
+    if (axis === null) {
+      if (Math.abs(dxTotal) < 6 && Math.abs(dyTotal) < 6) return;
+      /* a vertical swipe belongs to the page: let the browser scroll */
+      if (touch && Math.abs(dyTotal) > Math.abs(dxTotal) * 0.9) {
+        axis = "y";
+        pc.dragging = false;
+        return;
+      }
+      axis = "x";
+    }
+    if (axis !== "x") return;
+
+    if (!touch && !btn.classList.contains("out")) pullOut();
+
     const now = performance.now();
     const dx = e.clientX - lastX;
     const dt = Math.max(1, now - lastT);
     const dAng = dx * 0.5;                   // drag left → turns the other way
-    moved = Math.max(moved, Math.abs(e.clientX - startX));
+    moved = Math.max(moved, Math.abs(dxTotal));
     pc.angle += dAng;
     vAng = dAng / dt;
     disturb(pc, dAng * 0.07);                // brushing past the others
@@ -322,21 +420,32 @@ function wire(pc) {
     paint(pc);
   });
 
-  const release = () => {
+  btn.addEventListener("pointerup", () => {
     if (!pc.dragging) return;
     pc.dragging = false;
-    if (moved < 6) { openPview(pc.p.id); return; }
-    pc.justDragged = true;   // suppress the synthetic pointerleave after capture
-    settle(pc, vAng, moved, startAngle);
-  };
-  btn.addEventListener("pointerup", release);
-  btn.addEventListener("pointercancel", release);
+    if (axis === "y") return;
+    if (moved < 8) {
+      if (!touch) pc.justDragged = true;
+      openPview(pc.p.id);
+      return;
+    }
+    if (!touch) pc.justDragged = true;
+    const target = settle(pc, vAng, moved, startAngle);
+    if (touch) rackTouchFocus(pc, target);
+  });
+
+  /* a browser scroll cancels the pointer — don't treat that as a tap */
+  btn.addEventListener("pointercancel", () => {
+    if (!pc.dragging) return;
+    pc.dragging = false;
+    if (axis === "x") snap(pc, 300);
+  });
 
   /* keyboard */
   btn.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
-      btn.classList.add("out");
+      rackFocusOn(pc, false);
       const i = Math.round(pc.angle / STEP) + (e.key === "ArrowLeft" ? -1 : 1);
       spin(pc, nearest(pc, STEP * ((i % 4 + 4) % 4)));
     }
@@ -716,7 +825,7 @@ function openPview(id) {
   pvRender(active.p);
   pvLayout();
   pvAdd.textContent = "Add to bag";
-  pieces.forEach((pc) => pc.btn.classList.remove("out"));
+  rackClearFocus(true);
   syncLock();
   requestAnimationFrame(() => pvLayout());
   pview.focus({ preventScroll: true });
@@ -735,7 +844,7 @@ function closePview(instant = false) {
     pview.classList.add("closing");
     setTimeout(finish, 190);
   }
-  pieces.forEach((pc) => pc.btn.classList.remove("out"));
+  rackClearFocus(true);
   if (pvLastFocus && pvLastFocus.focus) pvLastFocus.focus({ preventScroll: true });
 }
 
@@ -792,7 +901,9 @@ function rackMeasure(initial = false) {
   }
   const first = rackCluster.querySelector(".rack-piece");
   rackPan.piece = first ? first.offsetWidth : 0;
-  rackPan.max = Math.max(0, (rackCluster.offsetWidth - rackRail.clientWidth) / 2);
+  /* leave enough travel to bring the first or last hanger to the middle —
+     the pipe simply shows empty at that end, like a real rail */
+  rackPan.max = Math.max(0, (rackCluster.offsetWidth - rackPan.piece) / 2);
   if (initial) rackPan.offset = Math.min(rackPan.piece / 2, rackPan.max);
   rackSetOffset(rackPan.offset, true);
 }

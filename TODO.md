@@ -14,8 +14,10 @@ python3 -m http.server 8099 --bind 127.0.0.1
 - **Hero rack** — five garments, drag / wheel / arrow keys to turn
   side → front → other side → back; click opens the product view; hanger hooks
   sit in the rack bar, which now has wall brackets at both ends; no rack legs.
-  Ambient sway, hover lift on desktop. On touch, a tap opens the piece and
-  swipes scroll the page (no drag-turn). Rack is data-driven from `PRODUCTS` in
+  On desktop hover the piece turns to the front and the neighbours slide along
+  the pipe / dim, so the rail reacts like the 21st.dev reference. On touch, a
+  sideways swipe turns the piece and slides the neighbours; vertical swipes
+  still scroll; a tap opens the piece. Rack is data-driven from `PRODUCTS` in
   `app.js`.
 - **Collection** — five cards using the same turn engine. Desktop: drag or
   keyboard to rotate, click the hanger / media to open the product view, direct
@@ -23,9 +25,11 @@ python3 -m http.server 8099 --bind 127.0.0.1
 - **Mobile rack** — pieces are `33.333vw` wide (roughly double the old size), so
   two full pieces sit between a half piece at each edge. The rail is pannable:
   drag the rail itself or use the **← SLIDE RACK →** pill at the bottom of the
-  hero (44px arrow buttons). Panning never starts on a garment; on phones a tap
-  opens the piece and vertical swipes scroll the page (turning happens inside
-  the product view). Offset is clamped to the cluster width.
+  hero (44px arrow buttons). A sideways swipe on a garment turns it and the rack
+  slides that piece to the middle so the wide front/back fits; vertical swipes
+  scroll, a tap opens. Panning never starts on a garment. Travel now lets the
+  first and last hanger reach the middle (the pipe just shows empty at that
+  end).
 - **Product view (the rail, up close)** — tapping any piece, on the hero or a
   collection card, opens a full-screen rail gallery modelled on the reference:
   a full-width pipe with wall brackets, the selected piece hanging **large**
@@ -52,8 +56,10 @@ python3 -m http.server 8099 --bind 127.0.0.1
   tap-to-open, rail pan both ways, drag-to-turn, product view fit (no inner
   scroll, both CTAs visible, cloth above the buy panel, hook on the bar), and
   the bag → checkout → WhatsApp handoff verified. Screenshots in `progress/`.
-  Phone pass: vertical swipes on a garment/card scroll the page, taps open,
-  no hover tags/lifts, and the hero leaves 35–66px of the next section visible.
+  Phone pass: a sideways swipe on a hero garment turns it (slow 60px drag and
+  fast flick both advance one face), the rack centres that piece, neighbours
+  slide/dim, vertical swipes on the same garment still scroll, taps open, no
+  hover tags/lifts, and the hero leaves 35–66px of the next section visible.
 
 ## Fixed in the UX passes
 
@@ -74,13 +80,14 @@ python3 -m http.server 8099 --bind 127.0.0.1
 - **Phone rack was full-screen** — reduced `--turn-h` ~8–25% on phones and set
   the hero to `min-height:calc(100svh - 72px)`, so the trust strip peeks
   (35–66px) and nothing overflows at 320×568. The slide-rack pill stays visible.
-- **Swipe conflict** — on coarse pointers the hero and collection cards no
-  longer drag-turn; `touch-action:pan-y` lets a vertical swipe scroll. Tap opens
-  the product view, where drag-to-turn still works. Cards keep desktop drag /
-  wheel / keyboard turning.
-- **Hover effects on phone** — disabled the card lift/spotlight/tag, hero
-  lift/tag, and lookbook glare under `(hover:none), (pointer:coarse)`. Touch gets
-  a plain tap, no sticky hover states.
+- **Swipe conflict** — the hero now locks a gesture to one axis: a sideways
+  swipe turns the coat, a vertical swipe is handed to the browser and scrolls.
+  `touch-action:pan-y` plus an 8px dead zone keeps taps working. Collection
+  cards stay tap-only on phones; the product view keeps drag-to-turn.
+- **Hover effects on phone** — the card lift/spotlight/tag, hero lift/tag and
+  lookbook glare stay off under `(hover:none), (pointer:coarse)`. A turned hero
+  piece does get the reference rail reaction — neighbours dim and slide — but no
+  tag, no lift and no sticky hover state.
 - **Flip overshoot** — the old fling coast could travel past the face a drag was
   aiming at (a 180° flip landed back on the side). Replaced with `settle()`:
   a drag lands on the nearest face, and a short flick advances exactly one.
