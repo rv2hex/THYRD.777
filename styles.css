@@ -277,13 +277,14 @@ body.menu-open .menu-btn span:last-child{top:22px;transform:rotate(-45deg)}
   filter:drop-shadow(0 40px 50px rgba(22,21,20,.24));
 }
 
-/* red price tag — hangs from the cloth once it is clicked */
+/* paper price tag — hangs from the cloth once it is clicked */
 .tag{
-  position:absolute;top:7%;left:57%;rotate:7deg;z-index:4;
-  background:var(--tag);color:#fff;
-  font-family:var(--serif);font-size:.72rem;letter-spacing:.05em;
-  padding:.3rem .6rem .34rem;border-radius:2px;
-  box-shadow:0 6px 16px rgba(22,21,20,.22);
+  position:absolute;top:6%;left:57%;rotate:5deg;z-index:4;
+  background:linear-gradient(180deg,#fffdf8,#f4eee2);color:var(--ink);
+  border:1px solid rgba(22,21,20,.16);border-radius:2px;
+  font-family:var(--serif);font-size:.68rem;letter-spacing:.03em;
+  padding:.36rem .55rem .38rem .68rem;
+  box-shadow:0 10px 18px -12px rgba(22,21,20,.5);
   opacity:0;transform:translateY(-10px);
   transition:opacity .35s,transform .35s;
   pointer-events:none;white-space:nowrap;
@@ -291,14 +292,15 @@ body.menu-open .menu-btn span:last-child{top:22px;transform:rotate(-45deg)}
 .rack-piece.pinned .tag,
 .rack-piece.out .tag{opacity:1;transform:none}
 .tag::before{
-  content:"";position:absolute;top:-15px;left:13px;width:1.5px;height:16px;
-  background:var(--tag);transform:rotate(8deg);transform-origin:bottom;
+  content:"";position:absolute;top:-17px;left:13px;width:1px;height:18px;
+  background:linear-gradient(var(--red),#9d0020);
+  transform:rotate(8deg);transform-origin:bottom;
 }
 .tag::after{
-  content:"";position:absolute;top:-19px;left:10px;width:7px;height:7px;
-  border:1.5px solid var(--tag);border-radius:50%;
+  content:"";position:absolute;top:7px;left:7px;width:5px;height:5px;
+  border:1.2px solid var(--red);border-radius:50%;background:var(--bone);
 }
-.tag b{font-weight:600}
+.tag b{font-weight:600;color:var(--red)}
 
 /* floor --------------------------------------------------------- */
 .room-floor{
@@ -397,11 +399,25 @@ body.menu-open .menu-btn span:last-child{top:22px;transform:rotate(-45deg)}
 }
 .card:hover .card-turn .turn-layer{filter:drop-shadow(0 26px 30px rgba(22,21,20,.2))}
 .card-tag{
-  position:absolute;top:10%;right:8%;z-index:5;
-  background:var(--red);color:#fff;font-family:var(--serif);font-size:.72rem;
-  padding:.28rem .55rem;border-radius:2px;box-shadow:0 6px 14px rgba(22,21,20,.18);
+  position:absolute;top:9%;right:7%;z-index:5;
+  display:flex;align-items:center;gap:.3rem;
+  background:linear-gradient(180deg,#fffdf8,#f4eee2);color:var(--ink);
+  border:1px solid rgba(22,21,20,.16);border-radius:2px;
+  font-family:var(--serif);font-size:.72rem;letter-spacing:.02em;
+  padding:.32rem .5rem .34rem .64rem;
+  box-shadow:0 10px 18px -12px rgba(22,21,20,.5);
   opacity:0;transform:translateY(-6px) rotate(4deg);
   transition:opacity .3s,transform .3s;pointer-events:none;
+}
+.card-tag::before{
+  content:"";position:absolute;left:6px;top:50%;width:5px;height:5px;
+  transform:translateY(-50%);
+  border:1.2px solid var(--red);border-radius:50%;background:var(--paper);
+}
+.card-tag::after{
+  content:"";position:absolute;left:8px;top:-20px;width:1px;height:22px;
+  background:linear-gradient(var(--red),#9d0020);
+  transform:rotate(8deg);transform-origin:bottom;
 }
 .card:hover .card-tag,.card:focus-within .card-tag{opacity:1;transform:rotate(4deg)}
 .card-hint{
@@ -812,26 +828,39 @@ body.menu-open .menu-btn span:last-child{top:22px;transform:rotate(-45deg)}
   filter:drop-shadow(0 46px 54px rgba(22,21,20,.26));
 }
 
-/* the price tag, hanging off the selected hanger */
+/* paper price tag, threaded through the hanger */
 .pv-tag{
-  position:absolute;top:2.8%;left:57%;z-index:5;
-  display:inline-flex;align-items:center;
-  padding:.26rem .58rem .3rem;border-radius:2px;
-  background:var(--red);color:#fff;
-  font-family:var(--serif);font-size:1.02rem;letter-spacing:.03em;line-height:1;
-  box-shadow:0 12px 24px -12px rgba(22,21,20,.55);
-  transform:rotate(6deg);transform-origin:14% -24%;
+  position:absolute;top:3.4%;left:56%;z-index:5;
+  display:flex;flex-direction:column;align-items:center;gap:.06rem;
+  min-width:72px;padding:.9rem .62rem .42rem;
+  background:linear-gradient(180deg,#fffdf8 0%,#f4eee2 100%);
+  color:var(--ink);border:1px solid rgba(22,21,20,.16);border-radius:2px;
+  box-shadow:0 16px 28px -18px rgba(22,21,20,.6),inset 0 1px 0 #fff;
+  transform:rotate(5deg);transform-origin:50% -22%;
   opacity:0;transition:opacity .35s;
   pointer-events:none;white-space:nowrap;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);
 }
 .pv-piece.is-active .pv-tag{opacity:1}
 .pv-tag::before{
-  content:"";position:absolute;left:16px;top:-15px;width:1.5px;height:16px;
-  background:var(--red);transform:rotate(6deg);transform-origin:bottom;
+  content:"";position:absolute;left:50%;top:-26px;width:1px;height:28px;
+  background:linear-gradient(var(--red),#9d0020);
+  transform:translateX(-50%) rotate(6deg);transform-origin:bottom;
 }
 .pv-tag::after{
-  content:"";position:absolute;left:13px;top:-20px;width:7px;height:7px;
-  border:1.5px solid var(--red);border-radius:50%;
+  content:"";position:absolute;left:50%;top:5px;width:7px;height:7px;
+  transform:translateX(-50%);
+  border:1.5px solid var(--red);border-radius:50%;background:var(--bone);
+}
+.pv-tag-brand{
+  font-family:var(--sans);font-size:.44rem;font-weight:600;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--red);line-height:1;
+}
+.pv-tag-price{
+  font-family:var(--serif);font-size:1.04rem;line-height:1;letter-spacing:.02em;
+}
+@media (max-width:400px){
+  .pv-tag{transform:rotate(4deg) scale(.86)}
 }
 
 /* buy panel ---------------------------------------------------- */
@@ -1126,7 +1155,8 @@ body.menu-open .menu-btn span:last-child{top:22px;transform:rotate(-45deg)}
 
 /* phone rack — larger pieces on a rail you can actually slide */
 @media (max-width:600px){
-  :root{--turn-h:clamp(280px,min(62vh,132vw,calc(100svh - 295px)),580px)}
+  :root{--turn-h:clamp(270px,min(56vh,132vw,calc(100svh - 320px)),520px)}
+  .hero{min-height:calc(100svh - 72px)}
   .rack-piece{width:33.333vw;margin-inline-start:0 !important}
   .cluster{
     transition:transform .55s cubic-bezier(.2,.8,.3,1);
@@ -1163,7 +1193,7 @@ body.menu-open .menu-btn span:last-child{top:22px;transform:rotate(-45deg)}
   .rack-page.pinned-mode .rack-move{opacity:0;pointer-events:none}
 }
 @media (max-width:600px) and (max-height:620px){
-  :root{--turn-h:clamp(280px,min(62vh,132vw,calc(100svh - 230px)),580px)}
+  :root{--turn-h:clamp(220px,min(52vh,124vw,calc(100svh - 320px)),440px)}
 }
 
 /* short phones: tighten the details sheet so it still fits with no scroll */
@@ -1195,6 +1225,23 @@ body.menu-open .menu-btn span:last-child{top:22px;transform:rotate(-45deg)}
 }
 @media (max-width:900px) and (max-height:620px){
   .scroll-cue{display:none}
+}
+
+/* touch screens: taps, not hover tricks; swipes belong to the page */
+.coarse-only{display:none}
+@media (hover:none), (pointer:coarse){
+  .fine-only{display:none}
+  .coarse-only{display:inline}
+  .rack-piece{touch-action:pan-y}
+  .card-stage{touch-action:pan-y}
+  .hero-hints,.card-hint,.card-tag,.tag{display:none}
+  .rack-piece:hover:not(.out):not(.pinned){transform:none}
+  .card:hover{transform:none;box-shadow:none;border-color:var(--line)}
+  .card::after{display:none}
+  .card:hover .card-turn{animation-play-state:running}
+  .card:hover .card-turn .turn-layer{filter:drop-shadow(0 20px 24px rgba(22,21,20,.14))}
+  .tile:hover img{transform:none}
+  .tile::after{display:none}
 }
 
 /* =================================================================

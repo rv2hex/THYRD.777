@@ -14,21 +14,24 @@ python3 -m http.server 8099 --bind 127.0.0.1
 - **Hero rack** — five garments, drag / wheel / arrow keys to turn
   side → front → other side → back; click opens the product view; hanger hooks
   sit in the rack bar, which now has wall brackets at both ends; no rack legs.
-  Ambient sway, hover lift. Rack is data-driven from `PRODUCTS` in `app.js`.
-- **Collection** — five cards using the same turn engine. Drag or keyboard to
-  rotate, click the hanger / media to open the product view, direct WhatsApp
-  booking on each card.
+  Ambient sway, hover lift on desktop. On touch, a tap opens the piece and
+  swipes scroll the page (no drag-turn). Rack is data-driven from `PRODUCTS` in
+  `app.js`.
+- **Collection** — five cards using the same turn engine. Desktop: drag or
+  keyboard to rotate, click the hanger / media to open the product view, direct
+  WhatsApp booking on each card. On touch, tap a card to open it; swipes scroll.
 - **Mobile rack** — pieces are `33.333vw` wide (roughly double the old size), so
   two full pieces sit between a half piece at each edge. The rail is pannable:
   drag the rail itself or use the **← SLIDE RACK →** pill at the bottom of the
-  hero (44px arrow buttons). Panning never starts on a garment, so dragging a
-  coat still turns it. Offset is clamped to the cluster width.
+  hero (44px arrow buttons). Panning never starts on a garment; on phones a tap
+  opens the piece and vertical swipes scroll the page (turning happens inside
+  the product view). Offset is clamped to the cluster width.
 - **Product view (the rail, up close)** — tapping any piece, on the hero or a
   collection card, opens a full-screen rail gallery modelled on the reference:
   a full-width pipe with wall brackets, the selected piece hanging **large**
   from its own hook (the pipe passes through the crook), the other four looping
-  around it at the faded edges, a dangling red price tag, and the buy panel
-  underneath. Drag the piece to turn, click a neighbour / dot / arrow key to
+  around it at the faded edges, a paper price tag on a red thread, and the buy
+  panel underneath. Drag the piece to turn, click a neighbour / dot / arrow key to
   switch, wheel to spin. The panel is **not scrollable** and fits one screen at
   every size down to 320×568; the garment always stays fully above it.
 - **Ordering** — every cloth links to **+91 91363 06780** on WhatsApp
@@ -49,6 +52,8 @@ python3 -m http.server 8099 --bind 127.0.0.1
   tap-to-open, rail pan both ways, drag-to-turn, product view fit (no inner
   scroll, both CTAs visible, cloth above the buy panel, hook on the bar), and
   the bag → checkout → WhatsApp handoff verified. Screenshots in `progress/`.
+  Phone pass: vertical swipes on a garment/card scroll the page, taps open,
+  no hover tags/lifts, and the hero leaves 35–66px of the next section visible.
 
 ## Fixed in the UX passes
 
@@ -66,6 +71,22 @@ python3 -m http.server 8099 --bind 127.0.0.1
   passes through the crook. Verified on all five pieces at 1440 / 390 / 320 px.
 - **Tap targets** — bag button, menu button and the rack arrows are now ≥44px.
   Header hamburger geometry was re-centred for the larger hit area.
+- **Phone rack was full-screen** — reduced `--turn-h` ~8–25% on phones and set
+  the hero to `min-height:calc(100svh - 72px)`, so the trust strip peeks
+  (35–66px) and nothing overflows at 320×568. The slide-rack pill stays visible.
+- **Swipe conflict** — on coarse pointers the hero and collection cards no
+  longer drag-turn; `touch-action:pan-y` lets a vertical swipe scroll. Tap opens
+  the product view, where drag-to-turn still works. Cards keep desktop drag /
+  wheel / keyboard turning.
+- **Hover effects on phone** — disabled the card lift/spotlight/tag, hero
+  lift/tag, and lookbook glare under `(hover:none), (pointer:coarse)`. Touch gets
+  a plain tap, no sticky hover states.
+- **Flip overshoot** — the old fling coast could travel past the face a drag was
+  aiming at (a 180° flip landed back on the side). Replaced with `settle()`:
+  a drag lands on the nearest face, and a short flick advances exactly one.
+- **Price tag** — removed the red block. The product view now has a cream paper
+  tag with a punched eyelet, red thread, `THRYD.` wordmark and the price; the
+  collection hover tag matches. Hidden on touch with the other hover effects.
 - **Safe area** — the product view and sheets pad with
   `env(safe-area-inset-bottom / -top)`.
 - **Focus** — opening the product view focuses the dialog itself, not the back

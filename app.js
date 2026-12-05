@@ -16,6 +16,9 @@ const DEMO = {
   oncePerSession: true,
 };
 
+/* Phones get taps, not hover/drag tricks — swipes must scroll the page. */
+const COARSE = window.matchMedia("(hover:none), (pointer:coarse)");
+
 const PRODUCTS = [
   {
     id: "evil-prince",
@@ -126,7 +129,9 @@ function buildRack(products, mount) {
     btn.dataset.id = p.id;
     btn.style.setProperty("--hook", p.hooks.side);
     btn.style.marginInlineStart = (i ? GAPS[i % GAPS.length] : 0) + "px";
-    btn.setAttribute("aria-label", `${p.name} — ${money(p.price)}. Drag to turn, click for details.`);
+    btn.setAttribute("aria-label", COARSE.matches
+      ? `${p.name} — ${money(p.price)}. Tap for details.`
+      : `${p.name} — ${money(p.price)}. Drag to turn, click for details.`);
 
     const swing = document.createElement("span");   // this is what sways in the wind
     swing.className = "swing";
@@ -201,25 +206,15 @@ const toFront = (state) => spin(state, nearest(state, 90));
 const toSide  = (state) => spin(state, nearest(state, 0));
 const snap    = (state, ms = 420) => spin(state, Math.round(state.angle / STEP) * STEP, ms);
 
-function fling(state, v) {
-  cancelAnimationFrame(state.anim);
-  let last = performance.now();
-  // The coast must never travel more than half a view (45°), or a small drag
-  // overshoots into the next face and snaps all the way back to side.
-  let travelled = 0;
-  const step = () => {
-    const now = performance.now();
-    const dt = Math.min(48, now - last); last = now;
-    const da = v * dt;
-    if (Math.abs(travelled + da) > 45) { snap(state, 320); return; }
-    state.angle += da;
-    travelled += da;
-    v *= Math.pow(0.994, dt);
-    paint(state);
-    if (Math.abs(v) > 0.02) state.anim = requestAnimationFrame(step);
-    else snap(state, 320);
-  };
-  state.anim = requestAnimationFrame(step);
+/* Settle on the nearest face. A short flick advances exactly one face —
+   it can never coast past the side the drag was aiming at. */
+function settle(state, v = 0, moved = 0, startAngle = state.angle) {
+  const base = Math.round(state.angle / STEP) * STEP;
+  const startBase = Math.round(startAngle / STEP) * STEP;
+  const target = moved < 90 && Math.abs(v) > 0.08 && base === startBase
+    ? base + Math.sign(v) * STEP
+    : base;
+  spin(state, nearest(state, target), 380);
 }
 
 /* ---------------- wind: every cloth sways on its own ---------------- */
@@ -267,6 +262,13 @@ setInterval(() => {
 /* ---------------- interaction ---------------- */
 function wire(pc) {
   const { btn } = pc;
+
+  /* touch: tap opens; no drag-turn, no lift, no tag */
+  if (COARSE.matches) {
+    btn.addEventListener("click", () => openPview(pc.p.id));
+    return;
+  }
+
   let startX = 0, startAngle = 0, moved = 0, lastX = 0, lastT = 0, vAng = 0;
 
   const pullOut = () => {
@@ -325,8 +327,7 @@ function wire(pc) {
     pc.dragging = false;
     if (moved < 6) { openPview(pc.p.id); return; }
     pc.justDragged = true;   // suppress the synthetic pointerleave after capture
-    if (Math.abs(vAng) > 0.05) fling(pc, Math.max(-2.2, Math.min(2.2, vAng)));
-    else snap(pc);
+    settle(pc, vAng, moved, startAngle);
   };
   btn.addEventListener("pointerup", release);
   btn.addEventListener("pointercancel", release);
@@ -358,7 +359,9 @@ function buildCards(products, mount) {
     stage.className = "card-stage";
     stage.tabIndex = 0;
     stage.setAttribute("role", "group");
-    stage.setAttribute("aria-label", `${p.name} — drag or use arrow keys to turn, Enter for details`);
+    stage.setAttribute("aria-label", COARSE.matches
+      ? `${p.name} — tap for details`
+      : `${p.name} — drag or use arrow keys to turn, Enter for details`);
 
     const bar = document.createElement("span");
     bar.className = "card-bar";
@@ -421,12 +424,23 @@ function buildCards(products, mount) {
 
 function wireCard(card, st, p) {
   const stage = card.querySelector(".card-stage");
-  let startX = 0, lastX = 0, lastT = 0, v = 0, moved = 0;
+
+  /* touch: tap opens; the page keeps its scroll */
+  if (COARSE.matches) {
+    stage.addEventListener("click", () => openProduct(p.id));
+    stage.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProduct(p.id); }
+    });
+    return;
+  }
+
+  let startX = 0, lastX = 0, lastT = 0, v = 0, moved = 0, startAngle = st.angle;
 
   stage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     st.dragging = true; moved = 0; v = 0;
     startX = lastX = e.clientX;
+    startAngle = st.angle;
     lastT = performance.now();
     cancelAnimationFrame(st.anim);
     stage.setPointerCapture(e.pointerId);
@@ -451,8 +465,7 @@ function wireCard(card, st, p) {
     card.classList.remove("turning");
     if (moved < 6) { openProduct(p.id); return; }
     st.justDragged = true;
-    if (Math.abs(v) > 0.05) fling(st, Math.max(-2.2, Math.min(2.2, v)));
-    else snap(st);
+    settle(st, v, moved, startAngle);
   });
 
   stage.addEventListener("pointercancel", () => {
@@ -538,7 +551,7 @@ function buildProductView() {
 
     const tag = document.createElement("span");
     tag.className = "pv-tag";
-    tag.textContent = money(p.price);
+    tag.innerHTML = `<span class="pv-tag-brand">THRYD.</span><span class="pv-tag-price">${money(p.price)}</span>`;
 
     swing.append(turn, tag);
     btn.appendChild(swing);
@@ -577,12 +590,13 @@ function buildProductView() {
 
 function wirePviewPiece(st) {
   const { btn } = st;
-  let startX = 0, lastX = 0, lastT = 0, v = 0, moved = 0;
+  let startX = 0, lastX = 0, lastT = 0, v = 0, moved = 0, startAngle = st.angle;
 
   btn.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     st.dragging = true; moved = 0; v = 0;
     startX = lastX = e.clientX;
+    startAngle = st.angle;
     lastT = performance.now();
     cancelAnimationFrame(st.anim);
     try { btn.setPointerCapture(e.pointerId); } catch {}
@@ -609,8 +623,7 @@ function wirePviewPiece(st) {
       return;
     }
     if (st.index !== pvActive) return;
-    if (Math.abs(v) > 0.05) fling(st, Math.max(-2.2, Math.min(2.2, v)));
-    else snap(st);
+    settle(st, v, moved, startAngle);
   };
   btn.addEventListener("pointerup", end);
   btn.addEventListener("pointercancel", end);
