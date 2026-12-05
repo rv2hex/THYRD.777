@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+qa-output/
+Products/
+nohup.out
+server.log

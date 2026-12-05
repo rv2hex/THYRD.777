@@ -1,0 +1,107 @@
+# THRYD. — build status & handoff
+
+Static storefront for **THRYD. / THIRD EYE**, built for RV2. No framework, no build
+step, no backend. Open `index.html` through a local server.
+
+```bash
+cd /home/rv2/projects/Clothing-Store
+python3 -m http.server 8099 --bind 127.0.0.1
+# http://127.0.0.1:8099/
+```
+
+## Done
+
+- **Hero rack** — five garments, drag / wheel / arrow keys to turn
+  side → front → other side → back; click opens the product view; hanger hooks
+  sit in the rack bar, which now has wall brackets at both ends; no rack legs.
+  Ambient sway, hover lift. Rack is data-driven from `PRODUCTS` in `app.js`.
+- **Collection** — five cards using the same turn engine. Drag or keyboard to
+  rotate, click the hanger / media to open the product view, direct WhatsApp
+  booking on each card.
+- **Mobile rack** — pieces are `33.333vw` wide (roughly double the old size), so
+  two full pieces sit between a half piece at each edge. The rail is pannable:
+  drag the rail itself or use the **← SLIDE RACK →** pill at the bottom of the
+  hero (44px arrow buttons). Panning never starts on a garment, so dragging a
+  coat still turns it. Offset is clamped to the cluster width.
+- **Product view (the rail, up close)** — tapping any piece, on the hero or a
+  collection card, opens a full-screen rail gallery modelled on the reference:
+  a full-width pipe with wall brackets, the selected piece hanging **large**
+  from its own hook (the pipe passes through the crook), the other four looping
+  around it at the faded edges, a dangling red price tag, and the buy panel
+  underneath. Drag the piece to turn, click a neighbour / dot / arrow key to
+  switch, wheel to spin. The panel is **not scrollable** and fits one screen at
+  every size down to 320×568; the garment always stays fully above it.
+- **Ordering** — every cloth links to **+91 91363 06780** on WhatsApp
+  (`wa.me/919136306780`). The product view books one piece with size; bag holds
+  multiple pieces; checkout collects name / phone / city / notes and opens a
+  pre-filled WhatsApp order. No payment is taken on the site.
+- **Clarity** — trust strip under the hero (ships from Bhopal, unisex XS–XL,
+  order on WhatsApp, no payment here), three-step "how ordering works", and a
+  short FAQ covering size help and shipping. Copy avoids checkout jargon.
+- **Scale & type** — whole site scaled up ~20% (18px root, larger hero/rack,
+  cards, headings and section spacing). Bone `#f5f1ea` / red `#e4002b` /
+  ink `#141414`. Cards, tiles, buttons and chips use **2px corners** (G2).
+- **Motion** — vanilla ports of BlurText, SpotlightCard, GlareHover, Magnet,
+  ClickSpark, CountUp and TiltedCard; scroll progress; reduced-motion rules.
+- **Assets** — brand logo, favicon, Apple touch icon, OG image, RV2 mark.
+- **QA** — passes at 1440×900, 1024×768, 768×1024, 390×844, 390×667, 360×640
+  and 320×568: no console/page errors, no horizontal overflow, all images load,
+  tap-to-open, rail pan both ways, drag-to-turn, product view fit (no inner
+  scroll, both CTAs visible, cloth above the buy panel, hook on the bar), and
+  the bag → checkout → WhatsApp handoff verified. Screenshots in `progress/`.
+
+## Fixed in the UX passes
+
+- **Product preview was too small** — the old bottom-sheet / side-drawer put a
+  ~318px cut-out in a 444px sheet on a 390×844 phone, floating in dead space.
+  Replaced with the full-screen rail gallery: the garment is ~507px tall on the
+  same phone (and ~642px on a 1440×900 desktop), still hanging from the pipe.
+  The buy panel is compact and never scrolls (short-screen tiers at 700px and
+  600px drop the description and tighten the chips).
+- **Hook / bar alignment** — the rack bar used to run *under* the hook's crook.
+  The hero bar is lifted by `2.1%` of `--turn-h`
+  (`translate:0 calc(-50% - var(--turn-h) * .021)`); the collection card bar uses
+  `top:calc(12% - 1.6%)`. In the product view the piece's top sits on the bar's
+  centreline and each view's image is offset by `-(hook - 0.1)%`, so the pipe
+  passes through the crook. Verified on all five pieces at 1440 / 390 / 320 px.
+- **Tap targets** — bag button, menu button and the rack arrows are now ≥44px.
+  Header hamburger geometry was re-centred for the larger hit area.
+- **Safe area** — the product view and sheets pad with
+  `env(safe-area-inset-bottom / -top)`.
+- **Focus** — opening the product view focuses the dialog itself, not the back
+  button, so no focus ring is painted over the stage for pointer users.
+
+## Confirm with the client
+
+- **Currency** — prices are in `$` for now. To use ₹, change `currency: "$"` in
+  `STORE` (`app.js` ~line 10) and the initial `$0` in `index.html` (bag total).
+- **Copy claims** — "ships from Bhopal", response time wording, and unisex
+  XS–XL sizing should be confirmed by THRYD.
+- **Contact** — WhatsApp `+91 91363 06780`, Instagram `@thryd.777`,
+  `hello@thryd.co` (currently used across the site).
+- **Photos / prices** — the five products are the supplied five. Swap via
+  `PRODUCTS` in `app.js`; lookbook tiles are static in `index.html`.
+
+## Swapping a product
+
+1. Drop transparent PNGs into `assets/products/<folder>/`:
+   `side.png`, `front.png`, `back.png`.
+2. Update the product object in `PRODUCTS` (`app.js`): `name`, `price`, `type`,
+   `fit`, `tone`, `desc`, `views` and `hooks`.
+3. `hooks` is the distance from the top of the image to the metal hook, as a
+   percentage of image height (e.g. `2.19`). The hero uses it with a `2.1%` bar
+   lift; the product view puts the piece's top on the bar centreline and offsets
+   each view by `-(hook - 0.1)%`. Reuse values if the new photo has the same
+   crop; otherwise nudge in small steps and re-check both surfaces so the crook
+   still grips the pipe.
+4. Update the matching lookbook `<figure>` in `index.html` if the photo or name
+   changes.
+
+## Notes
+
+- The page is intentionally framework-free; ReactBits is React-only, so its
+  effects were hand-ported to CSS/JS.
+- `qa-output/` and `process.py` are reference material from the build; the old
+  `_*.html` probes have been removed.
+- Not included: payment, inventory, analytics, CMS. WhatsApp is the checkout by
+  design.
